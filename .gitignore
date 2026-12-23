@@ -38,3 +38,4 @@ models/*.safetensors
 # Frontend build & node modules
 ui/node_modules/
 ui/dist/
+*.tsbuildinfo

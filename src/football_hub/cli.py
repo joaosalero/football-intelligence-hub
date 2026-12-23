@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import webbrowser
 
 from football_hub.core.onboarding import OnboardingOrchestrator
 
@@ -12,7 +13,23 @@ from football_hub.core.onboarding import OnboardingOrchestrator
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="football-hub",
-        description="Football Intelligence Hub — Diagnóstico local e inicialização.",
+        description="Football Intelligence Hub — Plataforma local-first de inteligência de futebol.",
+    )
+    parser.add_argument(
+        "--serve",
+        action="store_true",
+        help="Inicia o servidor local FastAPI + SPA em http://127.0.0.1:8765.",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="Porta local em 127.0.0.1 (padrão: 8765).",
+    )
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Não abre o navegador automaticamente ao iniciar com --serve.",
     )
     parser.add_argument(
         "--json",
@@ -29,6 +46,24 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.serve:
+        import uvicorn
+
+        from football_hub.api import create_app
+
+        port = max(1024, min(65535, int(args.port)))
+        url = f"http://127.0.0.1:{port}"
+        print(f"Iniciando Football Intelligence Hub em {url} (100% local, sem telemetria)...")
+        if not args.no_browser:
+            try:
+                webbrowser.open(url)
+            except Exception:
+                pass
+        app = create_app()
+        uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")
+        return 0
+
     orchestrator = OnboardingOrchestrator()
     plan = orchestrator.build_plan()
 
@@ -47,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     print("Próximos passos:")
     for step in plan.human_next_steps:
         print(f"  • {step}")
+    print()
+    print("Para abrir o painel web local: python -m football_hub --serve")
 
     if args.technical:
         print()
