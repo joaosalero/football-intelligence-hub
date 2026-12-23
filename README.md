@@ -1,31 +1,49 @@
 # Football Intelligence Hub
 
-Plataforma **local-first** de inteligência, estatística quantitativa e análise tática de futebol — pensada tanto para **apaixonados por futebol** (uso com 1 clique, sem terminal) quanto para **recrutadores técnicos** (Engenharia de Software, Dados, Ciência de Dados e IA).
+<p align="center">
+  <strong>🌐 Language / Idioma:</strong>
+  <a href="README.md"><strong>🇬🇧 English</strong></a> ·
+  <a href="README.pt-BR.md">🇧🇷 Português (Brasil)</a> ·
+  <a href="README.es.md">🇪🇸 Español</a>
+</p>
 
-## Pilares & Módulos Implementados
+A **local-first** football intelligence, quantitative analytics, and tactical analysis platform — designed both for **everyday football fans** (one-click launch, no terminal required) and **technical recruiters** (Software Engineering, Data Engineering, Data Science, and Applied AI).
 
-- **Segurança & Privacidade by Design (`core/security`):** token efêmero anti-CSRF em `127.0.0.1`, cofre BYOK (`keyring` nativo + fallback em memória), *Privacy Gate* explícito (HTTP 428 antes de qualquer saída de rede; vídeo bruto nunca sai da máquina), sanitização `Path.resolve()`, SHA-256, permissões `0700`/`0600` e retenção automática.
-- **Onboarding Autônomo (`core/hardware` + `core/onboarding` + `models/catalog.json`):** detecção multiplataforma (Windows/Linux/macOS, NVIDIA, AMD ROCm, Apple Silicon Metal, CPU), classificação determinística **Tiers 0–3** em linguagem humana e técnica, integração Ollama local (health check, pull com progresso, smoke test e degradação graciosa).
-- **Data Lakehouse Local (`core/data`):** camadas **Bronze → Silver → Gold** em **Parquet (PyArrow/Zstd) + DuckDB**, com conectores HTTPS seguros para **Football-Data.co.uk** (BR/ES/EN + odds 1X2), **football-data.org v4** (`BSA`/`PL`/`PD`) e **StatsBomb Open Data** (eventos/xG).
-- **Motor Estatístico & Matemático (`core/modeling`):**
-  - **Dixon-Coles Dinâmico** (MLE com decaimento exponencial e correção $\tau$);
-  - **Modelo Hierárquico Bayesiano + State-Space** (filtro sequencial com intervalos de credibilidade 95%);
-  - **Simulador de Campeonatos** com **Quasi-Monte Carlo (Sobol) + Variáveis Antitéticas + Convolução Exata** e cenários **What-If**;
-  - **Walk-Forward Backtest** sem vazamento temporal (RPS, Brier, Log-Loss, ECE/Calibração);
-  - **+EV & Critério de Kelly Fracionado** + **Similaridade de Times (PCA via SVD + Cosseno)**.
-- **Produto 1 Híbrido (`products/tactical_video` + `core/video`):** arquitetura anti-alucinação em 3 camadas — Camada 1 CV local progressiva (**ByteTrackLite + K-Means de uniformes + Homografia 2D DLT 105m×68m**), Camada 2 analítica determinística em Python e Camada 3 LLM via *Tool Use* (**Ollama Local / Gemini BYOK / OpenAI BYOK**) com revisão humana obrigatória.
-- **Gateway FastAPI + SPA React/Tailwind/ECharts (`api/` + `ui/`):** painel web local unificando Onboarding & Segurança, BI Quantitativo & Simulador, Análise Tática Híbrida e Playground Estatístico.
+## Core Architecture & Features
 
-## Início Rápido
+- **Security & Privacy by Design (`core/security`):**
+  - Loopback-only FastAPI gateway (`127.0.0.1`) with ephemeral anti-CSRF tokens, strict `Host` header validation (anti-DNS rebinding), and full HTTP security headers (CSP, `X-Frame-Options: DENY`, `Cache-Control: no-store`);
+  - BYOK `SecretVault` backed by native OS keyring with volatile memory-only fallback (plaintext keys are never written to disk);
+  - Explicit **Privacy Gate** (HTTP `428` confirmation before any external AI API call; raw video files never leave the machine);
+  - Strict path sanitization (`Path.resolve()`), SHA-256 verification, anti-SSRF redirect guards, POSIX `0700`/`0600` permissions, and automatic media retention cleanup.
+- **Autonomous Hardware Onboarding (`core/hardware` + `core/onboarding` + `models/catalog.json`):**
+  - Cross-platform detection (Windows/Linux/macOS, NVIDIA, AMD ROCm, Apple Silicon Metal, CPU-only);
+  - Deterministic **Tier 0–3** classification with plain-language explanations and optional technical diagnostics;
+  - Local Ollama integration (health check, streaming pull progress, smoke test, and graceful degradation).
+- **Local Data Lakehouse (`core/data`):**
+  - **Bronze → Silver → Gold** layers powered by **Parquet (PyArrow/Zstd) + DuckDB**;
+  - Allowlisted HTTPS connectors for **Football-Data.co.uk** (Brazil, England, Spain + 1X2 odds), **football-data.org v4** (`BSA`/`PL`/`PD`), and **StatsBomb Open Data** (shots & xG).
+- **Statistical & Mathematical Engine (`core/modeling`):**
+  - **Dynamic Dixon-Coles** (time-decayed MLE with low-score correlation $\tau$);
+  - **Hierarchical Bayesian State-Space Model** (sequential Poisson-Laplace filtering with 95% credible intervals);
+  - **Championship Simulator** using **Quasi-Monte Carlo (Sobol) + Antithetic Variates + Exact Discrete Convolution** and **What-If** scenarios;
+  - **Walk-Forward Backtest** with zero temporal leakage (RPS, Brier Score, Log-Loss, ECE calibration);
+  - **+EV & Fractional Kelly Criterion** + **Team Similarity (PCA via SVD + Cosine Similarity)**.
+- **Hybrid Tactical Video Analysis (`products/tactical_video` + `core/video`):**
+  - 3-layer anti-hallucination architecture: Layer 1 tier-progressive local CV (**ByteTrackLite + K-Means jersey clustering + 2D DLT Homography onto 105m×68m FIFA pitch**), Layer 2 deterministic Python analytics, and Layer 3 Tool-Use LLM synthesis (**Local Ollama / Gemini BYOK / OpenAI BYOK**) with mandatory human review.
+- **Local Web SPA (`api/` + `ui/`):**
+  - React 19 + TypeScript + Tailwind CSS v4 + Apache ECharts served directly by FastAPI on `127.0.0.1:8765`.
 
-- **Linux / WSL:** `./iniciar.sh --serve` (ou `./iniciar.sh` para diagnóstico no terminal)
+## Quickstart
+
+- **Linux / WSL:** `./iniciar.sh --serve` (or `./iniciar.sh` for CLI diagnostics)
 - **macOS:** `./iniciar.command --serve`
 - **Windows:** `iniciar.bat --serve`
 
-### Desenvolvimento, Build da UI e Testes
+### Development, UI Build & Tests
 
 ```bash
-# Backend + Testes (30/30)
+# Backend + Security & Statistical Test Suite (35/35)
 uv venv .venv
 uv pip install --python .venv/bin/python duckdb pyarrow numpy scipy fastapi uvicorn httpx python-multipart pytest
 .venv/bin/pytest -v
@@ -34,13 +52,13 @@ uv pip install --python .venv/bin/python duckdb pyarrow numpy scipy fastapi uvic
 cd ui && npm install && npm run build
 ```
 
-Documentação técnica detalhada em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Detailed technical architecture notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Roadmap — 100% Concluído
+## Roadmap — 100% Complete
 
-- [x] **Fase 1:** Reestruturação limpa (`src/`, `tests/`), `core/security`, `core/hardware`, `core/onboarding`, `models/catalog.json` e lançadores de 1 clique.
-- [x] **Fase 2:** Data Lakehouse Local (`core/data` — Parquet + DuckDB + BR/ES/EN + StatsBomb).
-- [x] **Fase 3:** Motor Estatístico & Matemático (`core/modeling`).
-- [x] **Fase 4:** Produto 1 Híbrido (`products/tactical_video` + `AIProvider` Local/Gemini/OpenAI + Camada 2 Determinística + Tool Use).
-- [x] **Fase 5:** Gateway FastAPI + SPA React/Tailwind/ECharts com os 3 produtos e Onboarding Autônomo.
-- [x] **Fase 6:** CV Local Avançada (ByteTrack + Clustering de Uniformes + Homografia 2D) + documentação final de portfólio.
+- [x] **Phase 1:** Clean repository layout (`src/`, `tests/`), `core/security`, `core/hardware`, `core/onboarding`, `models/catalog.json`, and one-click launchers.
+- [x] **Phase 2:** Local Data Lakehouse (`core/data` — Parquet + DuckDB + BR/ES/EN + StatsBomb).
+- [x] **Phase 3:** Statistical & Mathematical Engine (`core/modeling`).
+- [x] **Phase 4:** Hybrid Tactical Analysis (`products/tactical_video` + Ollama/Gemini/OpenAI + Layer 2 Deterministic Analytics + Tool Use).
+- [x] **Phase 5:** FastAPI Gateway + React/Tailwind/ECharts SPA across all 3 products & Autonomous Onboarding.
+- [x] **Phase 6:** Local CV (`ByteTrackLite` + Jersey Clustering + 2D Homography), Senior Pentest Hardening, and Portfolio Documentation.
