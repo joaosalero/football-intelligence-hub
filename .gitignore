@@ -1,0 +1,40 @@
+# Python & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# Local data, legacy scaffolding & runtime artifacts
+/legacy/
+/outputs/
+/datasets/
+/manifests/
+/data/
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# Model weights (only models/catalog.json is tracked in Git)
+models/*.pt
+models/*.pth
+models/*.onnx
+models/*.gguf
+models/*.bin
+models/*.safetensors
+
+# Secrets & local env
+.env
+.env.*
+*.key
+*.pem
+
+# Frontend build & node modules
+ui/node_modules/
+ui/dist/

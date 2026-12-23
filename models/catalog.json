@@ -1,0 +1,121 @@
+{
+  "schema_version": "football_hub_model_catalog_v1",
+  "updated_at": "2026-12-22",
+  "notes": "Pesos de modelos nunca são versionados no Git. Este catálogo define receitas reproduzíveis, requisitos de hardware e checksums SHA-256 para validação local.",
+  "local_models": [
+    {
+      "id": "tier1-qwen25-vl-3b",
+      "tier": 1,
+      "provider": "ollama",
+      "model_tag": "qwen2.5vl:3b",
+      "role": "vision_tactical",
+      "size_gb": 3.2,
+      "min_vram_gb": 4.0,
+      "min_ram_gb": 8.0,
+      "min_disk_gb": 8.0,
+      "supports_vision": true,
+      "supports_tool_use": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_scope": "recipe_placeholder_until_pinned_digest",
+      "human_name": "Assistente Tático Compacto (3B)",
+      "human_description": "Modelo local leve para computadores com 4–7 GB de VRAM ou 16 GB de RAM. Rápido para explicar estatísticas e analisar quadros selecionados.",
+      "recipe": {
+        "pull_command": "ollama pull qwen2.5vl:3b",
+        "quantization": "Q4_K_M",
+        "context_length": 8192
+      }
+    },
+    {
+      "id": "tier2-qwen25-vl-7b",
+      "tier": 2,
+      "provider": "ollama",
+      "model_tag": "qwen2.5vl:7b",
+      "role": "vision_tactical",
+      "size_gb": 6.0,
+      "min_vram_gb": 8.0,
+      "min_ram_gb": 12.0,
+      "min_disk_gb": 15.0,
+      "supports_vision": true,
+      "supports_tool_use": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_scope": "recipe_placeholder_until_pinned_digest",
+      "human_name": "Assistente Tático Equilibrado (7B)",
+      "human_description": "Melhor equilíbrio entre qualidade tática e velocidade para GPUs de 8–15 GB ou Apple Silicon de 16 GB.",
+      "recipe": {
+        "pull_command": "ollama pull qwen2.5vl:7b",
+        "quantization": "Q4_K_M",
+        "context_length": 16384
+      }
+    },
+    {
+      "id": "tier3-qwen3-vl-14b",
+      "tier": 3,
+      "provider": "ollama",
+      "model_tag": "qwen2.5vl:32b",
+      "role": "vision_tactical",
+      "size_gb": 19.5,
+      "min_vram_gb": 16.0,
+      "min_ram_gb": 16.0,
+      "min_disk_gb": 25.0,
+      "supports_vision": true,
+      "supports_tool_use": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_scope": "recipe_placeholder_until_pinned_digest",
+      "human_name": "Assistente Tático Avançado (32B)",
+      "human_description": "Máxima precisão local para GPUs de 16 GB+ VRAM ou Apple Silicon 32 GB+.",
+      "recipe": {
+        "pull_command": "ollama pull qwen2.5vl:32b",
+        "quantization": "Q4_K_M",
+        "context_length": 24576
+      }
+    }
+  ],
+  "cloud_fallbacks": [
+    {
+      "id": "byok-gemini-flash",
+      "provider": "gemini",
+      "model_tag": "gemini-2.5-flash",
+      "endpoint_host": "generativelanguage.googleapis.com",
+      "supports_vision": true,
+      "supports_tool_use": true,
+      "requires_privacy_gate": true,
+      "human_name": "Google Gemini (Sua Chave BYOK)",
+      "human_description": "Opção rápida em nuvem para computadores sem GPU dedicada. Envia apenas métricas e quadros selecionados após sua confirmação explícita."
+    },
+    {
+      "id": "byok-openai-mini",
+      "provider": "openai",
+      "model_tag": "gpt-4o-mini",
+      "endpoint_host": "api.openai.com",
+      "supports_vision": true,
+      "supports_tool_use": true,
+      "requires_privacy_gate": true,
+      "human_name": "OpenAI (Sua Chave BYOK)",
+      "human_description": "Alternativa em nuvem usando sua própria chave OpenAI, sempre protegida pelo Privacy Gate."
+    }
+  ],
+  "cv_models": [
+    {
+      "id": "cv-yolo11n",
+      "min_tier": 1,
+      "provider": "ultralytics",
+      "model_tag": "yolo11n.pt",
+      "role": "player_ball_detection",
+      "size_gb": 0.01,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_scope": "recipe_placeholder_until_pinned_digest",
+      "human_description": "Detector leve para acompanhamento básico de jogadores."
+    },
+    {
+      "id": "cv-yolo11m",
+      "min_tier": 2,
+      "provider": "ultralytics",
+      "model_tag": "yolo11m.pt",
+      "role": "player_ball_detection",
+      "size_gb": 0.04,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_scope": "recipe_placeholder_until_pinned_digest",
+      "human_description": "Detector equilibrado para rastreamento com ByteTrack e mapa 2D."
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="upload-token" content="__UPLOAD_TOKEN__">
+  <title>Central de Análise de Futebol</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">AI</div>
+      <div>
+        <strong>Central de Análise</strong>
+        <span>Futebol · processamento local</span>
+      </div>
+    </div>
+    <div class="privacy"><i></i> Privado neste computador</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Primeiro teste real</p>
+        <h1>Transforme um jogo completo em evidências úteis.</h1>
+        <p>Envie o vídeo, explique o que procura e acompanhe cada etapa. A IA combina observações temporais com a base técnica de futebol e Barça, sem tratar teoria como evidência do jogo.</p>
+      </div>
+      <div class="system-card">
+        <span class="system-label">Estado do sistema</span>
+        <strong id="system-status">Verificando…</strong>
+        <small id="capacity">Calculando espaço disponível</small>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <form id="analysis-form" class="panel form-panel">
+        <div class="panel-heading">
+          <div><span class="step">01</span><h2>Prepare a partida</h2></div>
+          <span class="local-tag">Sem nuvem</span>
+        </div>
+
+        <label class="dropzone" id="dropzone">
+          <input id="video" name="video" type="file" accept="video/mp4,video/x-matroska,video/quicktime,video/webm,video/x-msvideo" required>
+          <span class="drop-icon">＋</span>
+          <strong>Escolha ou arraste o vídeo do jogo</strong>
+          <span id="file-hint">MP4, MKV, MOV, WebM ou AVI</span>
+        </label>
+
+        <div class="team-grid">
+          <label>Time 1<input id="home-team" type="text" maxlength="80" placeholder="Ex.: Barcelona"></label>
+          <span class="versus">×</span>
+          <label>Time 2<input id="away-team" type="text" maxlength="80" placeholder="Ex.: Real Madrid"></label>
+        </div>
+
+        <div class="field-grid">
+          <label>Competição<input id="competition" type="text" maxlength="100" placeholder="Opcional"></label>
+          <label>Data ou contexto<input id="match-context" type="text" maxlength="160" placeholder="Opcional"></label>
+        </div>
+
+        <fieldset>
+          <legend>Profundidade</legend>
+          <div class="mode-grid">
+            <label class="mode"><input type="radio" name="analysis_mode" value="quick"><span><strong>Rápida</strong><small>Visão inicial</small></span></label>
+            <label class="mode"><input type="radio" name="analysis_mode" value="balanced" checked><span><strong>Equilibrada</strong><small>Recomendada</small></span></label>
+            <label class="mode"><input type="radio" name="analysis_mode" value="detailed"><span><strong>Detalhada</strong><small>Mais pontos do jogo</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Focos rápidos</legend>
+          <div class="chips">
+            <label><input type="checkbox" value="organização defensiva"><span>Organização defensiva</span></label>
+            <label><input type="checkbox" value="pressão e saída de bola"><span>Pressão e saída</span></label>
+            <label><input type="checkbox" value="transições ofensivas e defensivas"><span>Transições</span></label>
+            <label><input type="checkbox" value="ocupação de espaços e amplitude"><span>Espaços e amplitude</span></label>
+            <label><input type="checkbox" value="bolas paradas"><span>Bolas paradas</span></label>
+            <label><input type="checkbox" value="momentos-chave com timestamps"><span>Momentos-chave</span></label>
+          </div>
+        </fieldset>
+
+        <label class="prompt-label">Sua instrução para a IA
+          <textarea id="prompt" name="prompt" maxlength="4000" required placeholder="Ex.: Analise como cada time constrói desde o goleiro, identifique mudanças após perder a bola e cite os tempos de cada evidência. Não conclua quando a imagem não for suficiente."></textarea>
+        </label>
+        <div class="prompt-footer"><span>Peça timestamps e diga quais dúvidas quer responder.</span><span id="prompt-count">0 / 4000</span></div>
+
+        <label class="consent">
+          <input id="review-confirmation" type="checkbox" required>
+          <span>Entendo que conclusões táticas precisam de revisão humana e que a análise visual trabalha por amostragem.</span>
+        </label>
+
+        <button class="primary" id="submit" type="submit"><span>Iniciar análise local</span><b>→</b></button>
+      </form>
+
+      <aside class="panel progress-panel">
+        <div class="panel-heading">
+          <div><span class="step">02</span><h2>Acompanhe</h2></div>
+        </div>
+        <div class="empty-state" id="empty-state">
+          <div class="radar"><i></i><i></i><i></i></div>
+          <strong>Aguardando uma partida</strong>
+          <p>Quando você iniciar, o progresso do upload e da análise aparecerá aqui.</p>
+        </div>
+        <div id="job-view" hidden>
+          <div class="job-state"><span id="job-badge">Preparando</span><strong id="job-percent">0%</strong></div>
+          <div class="progress-track"><i id="progress-fill"></i></div>
+          <h3 id="job-stage">Preparando o envio</h3>
+          <p id="job-detail">O arquivo será mantido neste computador.</p>
+          <dl class="job-metrics">
+            <div><dt>Arquivo</dt><dd id="metric-file">—</dd></div>
+            <div><dt>Modo</dt><dd id="metric-mode">—</dd></div>
+            <div><dt>Frames</dt><dd id="metric-frames">—</dd></div>
+            <div><dt>Duração</dt><dd id="metric-duration">—</dd></div>
+          </dl>
+        </div>
+        <div class="privacy-note">
+          <strong>Proteções ativas</strong>
+          <ul><li>Acesso somente local</li><li>Exclusão manual em um clique</li><li>Vídeo expira automaticamente</li><li>Prompt não é gravado em texto</li></ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel result-panel" id="result-panel" hidden>
+      <div class="result-heading">
+        <div><p class="eyebrow">Resultado local</p><h2>Análise da partida</h2></div>
+        <button class="danger" id="delete-job" type="button">Apagar vídeo e análise</button>
+      </div>
+      <div class="result-disclosure" id="result-disclosure"></div>
+      <article id="result-answer"></article>
+    </section>
+  </main>
+  <footer>AI Stack · Futebol <span>•</span> Evidência antes de conclusão <span>•</span> Revisão humana sempre</footer>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
