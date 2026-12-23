@@ -78,6 +78,26 @@ ProgressCallback = Callable[[PullProgress], None]
 UrlOpener = Callable[..., Any]
 
 
+class _LocalNoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Blocks redirects from local Ollama endpoint to prevent loopback-to-remote SSRF."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        raise urllib.error.URLError(f"HTTP redirect ({code}) blocked on local Ollama client.")
+
+
+def _ollama_safe_urlopen(request: urllib.request.Request, timeout: float = 30.0) -> Any:
+    opener = urllib.request.build_opener(_LocalNoRedirectHandler)
+    return opener.open(request, timeout=timeout)
+
+
 class LocalOllamaClient:
     """Interacts strictly with a loopback Ollama instance (127.0.0.1/localhost)."""
 
@@ -89,7 +109,7 @@ class LocalOllamaClient:
     ) -> None:
         validated = validate_localhost_url(base_url).rstrip("/")
         self.base_url = validated
-        self._opener = opener or urllib.request.urlopen
+        self._opener = opener or _ollama_safe_urlopen
 
     def check_health(self, *, timeout_seconds: float = 3.0) -> OllamaStatus:
         """Check if Ollama is running locally and list installed models."""

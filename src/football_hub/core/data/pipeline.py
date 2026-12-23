@@ -20,7 +20,7 @@ from .connectors import (
     parse_statsbomb_shot_events,
 )
 from .schemas import BronzeArtifact, LeagueCode
-from .storage import LakehouseStorage
+from .storage import LakehouseStorage, _sql_quote_path
 
 
 @dataclass(frozen=True)
@@ -264,7 +264,7 @@ class LakehousePipeline:
                         *
                     FROM agg
                     ORDER BY league_code, season, position
-                ) TO '{standings_tmp.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD)
+                ) TO {_sql_quote_path(standings_tmp)} (FORMAT PARQUET, COMPRESSION ZSTD)
                 """
             )
 
@@ -344,7 +344,7 @@ class LakehousePipeline:
                         ROUND((COALESCE(home_avg_implied_win_prob, 0) + COALESCE(away_avg_implied_win_prob, 0)) / 2.0, 4) AS avg_implied_win_prob
                     FROM combined
                     ORDER BY league_code, season, team
-                ) TO '{metrics_tmp.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD)
+                ) TO {_sql_quote_path(metrics_tmp)} (FORMAT PARQUET, COMPRESSION ZSTD)
                 """
             )
 
@@ -355,12 +355,12 @@ class LakehousePipeline:
 
             standings_rows = int(
                 conn.execute(
-                    f"SELECT COUNT(*) FROM read_parquet('{standings_path.as_posix()}')"
+                    f"SELECT COUNT(*) FROM read_parquet({_sql_quote_path(standings_path)})"
                 ).fetchone()[0]
             )
             metrics_rows = int(
                 conn.execute(
-                    f"SELECT COUNT(*) FROM read_parquet('{metrics_path.as_posix()}')"
+                    f"SELECT COUNT(*) FROM read_parquet({_sql_quote_path(metrics_path)})"
                 ).fetchone()[0]
             )
 
@@ -385,12 +385,12 @@ class LakehousePipeline:
         with self.storage.connect() as conn:
             if season:
                 cursor = conn.execute(
-                    f"SELECT * FROM read_parquet('{path.as_posix()}') WHERE league_code = ? AND season = ? ORDER BY position ASC",
+                    f"SELECT * FROM read_parquet({_sql_quote_path(path)}) WHERE league_code = ? AND season = ? ORDER BY position ASC",
                     [code, season],
                 )
             else:
                 cursor = conn.execute(
-                    f"SELECT * FROM read_parquet('{path.as_posix()}') WHERE league_code = ? ORDER BY season DESC, position ASC",
+                    f"SELECT * FROM read_parquet({_sql_quote_path(path)}) WHERE league_code = ? ORDER BY season DESC, position ASC",
                     [code],
                 )
             cols = [desc[0] for desc in cursor.description]
@@ -410,12 +410,12 @@ class LakehousePipeline:
         with self.storage.connect() as conn:
             if season:
                 cursor = conn.execute(
-                    f"SELECT * FROM read_parquet('{path.as_posix()}') WHERE league_code = ? AND season = ? ORDER BY team ASC",
+                    f"SELECT * FROM read_parquet({_sql_quote_path(path)}) WHERE league_code = ? AND season = ? ORDER BY team ASC",
                     [code, season],
                 )
             else:
                 cursor = conn.execute(
-                    f"SELECT * FROM read_parquet('{path.as_posix()}') WHERE league_code = ? ORDER BY season DESC, team ASC",
+                    f"SELECT * FROM read_parquet({_sql_quote_path(path)}) WHERE league_code = ? ORDER BY season DESC, team ASC",
                     [code],
                 )
             cols = [desc[0] for desc in cursor.description]

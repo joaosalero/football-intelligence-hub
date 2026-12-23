@@ -18,7 +18,7 @@ def _build_client(tmp_path: Path) -> tuple[TestClient, str]:
         privacy_gate=gate,
         spa_dir=tmp_path,
     )
-    return TestClient(app), tokens.token
+    return TestClient(app, base_url="http://127.0.0.1:8765"), tokens.token
 
 
 def test_api_csrf_protection_and_health(tmp_path: Path) -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -19,6 +20,37 @@ from football_hub.core.security import (
 
 
 UrlOpener = Callable[..., Any]
+MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Blocks HTTP redirects on sensitive API calls to prevent SSRF and key leakage."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        raise SecurityValidationError(
+            f"Redirecionamento HTTP ({code}) bloqueado em chamada de API por política de segurança."
+        )
+
+
+def _no_redirect_urlopen(request: urllib.request.Request, timeout: float = 60.0) -> Any:
+    opener = urllib.request.build_opener(_NoRedirectHandler)
+    return opener.open(request, timeout=timeout)
+
+
+def validate_model_name(model: str) -> str:
+    """Validate an AI model identifier against URL/path injection."""
+    cleaned = (model or "").strip()
+    if not cleaned or ".." in cleaned or not MODEL_NAME_RE.fullmatch(cleaned):
+        raise SecurityValidationError(f"Identificador de modelo inválido: {model!r}.")
+    return cleaned
 
 
 @dataclass(frozen=True)
@@ -89,10 +121,10 @@ class OllamaProvider:
         timeout_seconds: float = 90.0,
         opener: UrlOpener | None = None,
     ) -> None:
-        self.model_name = model
+        self.model_name = validate_model_name(model)
         self.base_url = validate_localhost_url(base_url).rstrip("/")
         self._timeout = timeout_seconds
-        self._opener = opener or urllib.request.urlopen
+        self._opener = opener or _no_redirect_urlopen
 
     def chat(
         self,
@@ -160,9 +192,9 @@ class GeminiProvider:
     ) -> None:
         self._vault = vault
         self._privacy_gate = privacy_gate
-        self.model_name = model
+        self.model_name = validate_model_name(model)
         self._timeout = timeout_seconds
-        self._opener = opener or urllib.request.urlopen
+        self._opener = opener or _no_redirect_urlopen
 
     def chat(
         self,
@@ -277,9 +309,9 @@ class OpenAIProvider:
     ) -> None:
         self._vault = vault
         self._privacy_gate = privacy_gate
-        self.model_name = model
+        self.model_name = validate_model_name(model)
         self._timeout = timeout_seconds
-        self._opener = opener or urllib.request.urlopen
+        self._opener = opener or _no_redirect_urlopen
 
     def chat(
         self,

@@ -76,6 +76,12 @@ SHOT_ARROW_SCHEMA = pa.schema(
 )
 
 
+def _sql_quote_path(path: Path) -> str:
+    """Safely quote a POSIX file path for DuckDB SQL string literals."""
+    escaped = path.as_posix().replace("'", "''")
+    return f"'{escaped}'"
+
+
 def _atomic_write_parquet(table: pa.Table, destination: Path) -> Path:
     ensure_private_dir(destination.parent)
     tmp_path = destination.with_suffix(destination.suffix + ".tmp")
@@ -106,9 +112,10 @@ class LakehouseStorage:
         source_url: str,
     ) -> BronzeArtifact:
         """Persist raw bytes immutably into Bronze with SHA-256 lineage metadata."""
-        rel_dir = Path("bronze") / source / league_code.upper()
-        target_dir = ensure_private_dir(sanitize_path(rel_dir, base_dir=self.root))
-        target_file = sanitize_path(target_dir / filename, base_dir=self.root)
+        rel_dir = Path(Path(source).name) / Path(league_code.upper()).name
+        target_dir = ensure_private_dir(sanitize_path(rel_dir, base_dir=self.bronze_dir))
+        safe_name = Path(filename).name
+        target_file = sanitize_path(target_dir / safe_name, base_dir=target_dir)
 
         tmp_file = target_file.with_suffix(target_file.suffix + ".tmp")
         tmp_file.write_bytes(payload)
@@ -214,13 +221,14 @@ class LakehouseStorage:
     def connect(self) -> duckdb.DuckDBPyConnection:
         """Open a local DuckDB connection and register Silver/Gold views."""
         conn = duckdb.connect(str(self.duckdb_path))
+        set_private_file_permissions(self.duckdb_path)
         self._register_views(conn)
         return conn
 
     def _register_views(self, conn: duckdb.DuckDBPyConnection) -> None:
         match_files = sorted((self.silver_dir / "matches").glob("league=*/matches.parquet"))
         if match_files:
-            file_list = ", ".join(f"'{p.as_posix()}'" for p in match_files)
+            file_list = ", ".join(_sql_quote_path(p) for p in match_files)
             conn.execute(
                 f"CREATE OR REPLACE VIEW silver_matches AS SELECT * FROM read_parquet([{file_list}], union_by_name=true)"
             )
@@ -256,7 +264,7 @@ class LakehouseStorage:
         shots_file = self.silver_shots_path()
         if shots_file.is_file():
             conn.execute(
-                f"CREATE OR REPLACE VIEW silver_shots AS SELECT * FROM read_parquet('{shots_file.as_posix()}')"
+                f"CREATE OR REPLACE VIEW silver_shots AS SELECT * FROM read_parquet({_sql_quote_path(shots_file)})"
             )
         else:
             conn.execute(

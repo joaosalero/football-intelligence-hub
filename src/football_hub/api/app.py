@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -14,6 +14,7 @@ from football_hub.core.data import LakehousePipeline, LeagueCode
 from football_hub.core.onboarding import OnboardingOrchestrator
 from football_hub.core.security import (
     DEFAULT_TOKEN_HEADER,
+    LOCALHOST_HOSTS,
     LocalTokenManager,
     PrivacyGate,
     PrivacyGateError,
@@ -36,33 +37,33 @@ class VaultKeyRequest(BaseModel):
 
 class PredictRequest(BaseModel):
     league: LeagueCode = LeagueCode.BRA
-    home_team: str
-    away_team: str
+    home_team: str = Field(..., min_length=1, max_length=120)
+    away_team: str = Field(..., min_length=1, max_length=120)
 
 
 class SimulateRequest(BaseModel):
     league: LeagueCode = LeagueCode.BRA
     n_simulations: int = Field(default=1024, ge=64, le=8192)
-    overrides: list[dict[str, str]] = Field(default_factory=list)
+    overrides: list[dict[str, str]] = Field(default_factory=list, max_length=100)
 
 
 class ValueRequest(BaseModel):
     league: LeagueCode = LeagueCode.BRA
-    home_team: str
-    away_team: str
-    odds_home: float = Field(..., gt=1.0)
-    odds_draw: float = Field(..., gt=1.0)
-    odds_away: float = Field(..., gt=1.0)
+    home_team: str = Field(..., min_length=1, max_length=120)
+    away_team: str = Field(..., min_length=1, max_length=120)
+    odds_home: float = Field(..., gt=1.0, le=1000.0)
+    odds_draw: float = Field(..., gt=1.0, le=1000.0)
+    odds_away: float = Field(..., gt=1.0, le=1000.0)
     kelly_fraction: float = Field(default=0.25, gt=0.0, le=1.0)
 
 
 class TacticalAnalyzeRequest(BaseModel):
     question: str = Field(..., min_length=10, max_length=4000)
-    provider: str = Field(default="deterministic")
-    model: str | None = None
+    provider: str = Field(default="deterministic", max_length=32)
+    model: str | None = Field(default=None, max_length=128)
     user_confirmed_egress: bool = False
-    shot_events: list[dict[str, Any]] = Field(default_factory=list)
-    cv_tracks: list[dict[str, Any]] = Field(default_factory=list)
+    shot_events: list[dict[str, Any]] = Field(default_factory=list, max_length=5000)
+    cv_tracks: list[dict[str, Any]] = Field(default_factory=list, max_length=2000)
 
 
 class PoissonSandboxRequest(BaseModel):
@@ -78,6 +79,14 @@ class KellySandboxRequest(BaseModel):
     bankroll: float = Field(default=1000.0, gt=0.0)
 
 
+def _extract_host_without_port(raw_host: str) -> str:
+    host = (raw_host or "").strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        return host[1:end] if end != -1 else host
+    return host.split(":", 1)[0]
+
+
 def create_app(
     *,
     token_manager: LocalTokenManager | None = None,
@@ -86,14 +95,16 @@ def create_app(
     onboarding: OnboardingOrchestrator | None = None,
     quant_bi: QuantBIService | None = None,
     spa_dir: Path | None = None,
+    allowed_hosts: frozenset[str] | None = None,
 ) -> FastAPI:
-    """Create the local-first FastAPI application with anti-CSRF protection."""
+    """Create the local-first FastAPI application with anti-CSRF and DNS-rebinding protection."""
     tokens = token_manager or LocalTokenManager()
     secret_vault = vault or SecretVault()
     gate = privacy_gate or PrivacyGate()
     onboard = onboarding or OnboardingOrchestrator()
     bi = quant_bi or QuantBIService(pipeline=LakehousePipeline())
     ui_root = spa_dir or SPA_DIST_DIR
+    valid_hosts = allowed_hosts if allowed_hosts is not None else LOCALHOST_HOSTS
 
     app = FastAPI(
         title="Football Intelligence Hub (Local-First)",
@@ -104,6 +115,38 @@ def create_app(
     app.state.token_manager = tokens
     app.state.vault = secret_vault
     app.state.privacy_gate = gate
+
+    @app.middleware("http")
+    async def security_headers_and_host_guard(request: Request, call_next: Any) -> Any:
+        # 1. Strict Host header validation prevents DNS Rebinding attacks against 127.0.0.1
+        host_header = request.headers.get("host", "")
+        hostname = _extract_host_without_port(host_header)
+        if hostname not in valid_hosts:
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Host header não autorizado (proteção anti-DNS Rebinding)."},
+            )
+
+        response = await call_next(request)
+        # 2. Defense-in-depth HTTP security headers
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; "
+            "connect-src 'self'; "
+            "frame-ancestors 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'"
+        )
+        if request.url.path == "/" or request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+        return response
 
     def require_local_auth(
         x_football_hub_token: str | None = Header(default=None, alias=DEFAULT_TOKEN_HEADER),
@@ -161,6 +204,8 @@ def create_app(
 
     @app.post("/api/bi/predict", dependencies=[Depends(require_local_auth)])
     def bi_predict(req: PredictRequest) -> dict[str, Any]:
+        if req.home_team.strip().lower() == req.away_team.strip().lower():
+            raise HTTPException(status_code=400, detail="Mandante e visitante devem ser clubes diferentes.")
         return bi.predict_match(req.league, req.home_team, req.away_team)
 
     @app.post("/api/bi/simulate", dependencies=[Depends(require_local_auth)])

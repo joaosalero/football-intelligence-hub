@@ -39,6 +39,27 @@ def validate_data_source_url(url: str) -> str:
     return cleaned
 
 
+class _ValidatedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-validates every HTTP redirect target against the strict HTTPS allowlist."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        validate_data_source_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _safe_urlopen(request: urllib.request.Request, timeout: float = 30.0) -> Any:
+    opener = urllib.request.build_opener(_ValidatedRedirectHandler)
+    return opener.open(request, timeout=timeout)
+
+
 class SafeDataFetcher:
     """Downloads bounded public football datasets safely using stdlib urllib."""
 
@@ -49,7 +70,7 @@ class SafeDataFetcher:
         timeout_seconds: float = 30.0,
         max_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES,
     ) -> None:
-        self._opener = opener or urllib.request.urlopen
+        self._opener = opener or _safe_urlopen
         self._timeout = timeout_seconds
         self._max_bytes = max_bytes
 
